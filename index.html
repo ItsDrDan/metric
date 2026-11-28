@@ -872,8 +872,17 @@ function ddLog(ok, slip) {
   try {
     if (state.logged || !window.ddTrack) return; state.logged = true;
     const q = state.q;
-    window.ddTrack({ game: 'metric', course: state.course, mode: state.quiz ? 'Skill Check Prep' : 'Practice', topic: TOPICS[q.topic].label + (q.tag ? ' · ' + String(q.tag).replace(/<[^>]+>/g, '') : ''), correct: !!ok, tries: ok ? '' : 'slip:' + (slip || 'other'), slip: ok ? '' : (slip || 'other') });
+    const ev = { game: 'metric', course: state.course, mode: state.quiz ? 'Skill Check Prep' : 'Practice', topic: TOPICS[q.topic].label + (q.tag ? ' · ' + String(q.tag).replace(/<[^>]+>/g, '') : ''), correct: !!ok, tries: ok ? '' : 'slip:' + (slip || 'other'), slip: ok ? '' : (slip || 'other') };
+    try { ev.item = itemCode(q); ev.key = 0; ev.ver = 'out1'; ev.pick = ok ? 0 : slip === 'gave-up' ? 3 : slip === 'format' ? 2 : 1; } catch (e) {}
+    window.ddTrack(ev);
   } catch (e) {}
+}
+// Question code for the class report: the question template (topic + prefix or unit pair), never the random number.
+function itemCode(q) {
+  const t = q.topic, pre = q.prefixes || [];
+  if (q.p) return t + '.' + q.p.name;                       // prefix ↔ number / symbol / name
+  if (t === 'toBase' || t === 'fromBase' || t === 'twoPrefix') return t + '.' + pre.join('-');
+  return t + '.' + String(q.tag || '').replace(/<[^>]+>/g, '').replace(/µ/g, 'u').replace(/\s*→\s*/g, '-').replace(/\s+/g, '');   // iv, dose, area, volume, cm3ml
 }
 function bumpTopic(t, ok) { const s = P.topic[t] || (P.topic[t] = { c: 0, a: 0 }); s.a++; if (ok) s.c++; }
 function markMissed(q) { (q.prefixes || []).forEach(n => { P.missed[n] = (P.missed[n] || 0) + 1; }); }
