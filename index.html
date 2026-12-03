@@ -125,6 +125,7 @@ details.section>summary small{display:block;font-family:var(--font);font-weight:
 .video-list{display:grid;gap:8px;align-content:start}.lesson-card{display:flex;gap:11px;text-align:left;align-items:start;border:1px solid var(--line);background:#fafbff;border-radius:12px;padding:9px;width:100%}
 .lesson-card img{width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:7px;flex:none;background:#e6e8f2}.lesson-card b{display:block;font-size:.9rem;line-height:1.3}.lesson-card small{display:block;color:var(--muted);font-size:.76rem}.lesson-card.active{border-color:var(--accent);background:var(--accent-soft)}
 .chapter-links{display:flex;gap:14px;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:16px;padding-top:12px;font-size:.92rem}.chapter-links a{color:var(--accent-d);font-weight:750}
+.howto-row{display:flex;gap:10px;align-items:flex-start;margin:12px 0 0}.howto-row>.howto-d{flex:1;min-width:0;margin:0}.howto-row #tourSlot .ddtour-btn{min-height:46px}
 .howto-d{margin:12px 0 0;border:1px solid var(--line);border-radius:var(--r-md);background:#fff}
 .howto-d>summary{cursor:pointer;padding:11px 15px;font-weight:600;list-style:none;display:flex;align-items:center;gap:8px}.howto-d>summary::-webkit-details-marker{display:none}
 .howto-d>div{padding:0 16px 14px;color:var(--muted)}.howto-d ul{margin:4px 0;padding-left:20px}
@@ -190,6 +191,7 @@ html.dd-embedded{scroll-padding-top:8px}
 <script src="https://itsdrdan.github.io/games/track.js" defer></script>
 <link rel="stylesheet" href="https://itsdrdan.github.io/games/brand/itsdrdan.css">
 <script src="https://itsdrdan.github.io/games/brand/chemparse.v1.js"></script><!-- shared number reading (never edited; a change is a new version) -->
+<script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 <script src="https://itsdrdan.github.io/games/brand/icons.js" defer></script>
 <!-- Canvas: grow the iframe to fit the game (no inner scrollbar). Idea: Rob Gilley -->
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
@@ -210,14 +212,14 @@ html.dd-embedded{scroll-padding-top:8px}
   <div class="cats" id="cats"></div>
   <div class="chips-wrap" id="chipsWrap" hidden><h3 class="pick-title small"><span class="stepnum">2</span>Topics <small>Tap to turn on or off. Mix as many as you like.</small></h3><div class="chips" id="chips"></div></div>
   <button type="button" class="skill-card" id="skillCard"><img src="assets/menu/mode-skill.webp" width="58" height="58" alt="" aria-hidden="true"><span><b>Skill Check Prep</b><small>10 mixed questions, then a study plan.</small></span><span class="go" data-icon="arrow" aria-hidden="true"></span></button>
-  <details class="howto-d"><summary><span data-icon="bulb" aria-hidden="true"></span>How to play</summary><div>
+  <div class="howto-row"><details class="howto-d"><summary><span data-icon="bulb" aria-hidden="true"></span>How to play</summary><div>
    <ul>
     <li>Tap one or more tiles above. Each tile opens its topics, which you can turn on or off.</li>
     <li>Type numbers in decimal or scientific notation. <b>4.5E-6</b>, <b>4.5e-6</b>, <b>4.5×10^-6</b> and <b>4.5*10^-6</b> all work. You can leave the unit off.</li>
     <li>Prefix symbols are case-sensitive (M is mega, m is milli). No µ key? Type <b>u</b> for micro.</li>
     <li>Stuck? Use <b>Hint</b>, <b>Step by step</b> (it walks you through the conversion factor) or <b>Show answer</b>.</li>
     <li><b>Skill Check Prep</b> gives you 10 mixed questions, then a study plan with your weak topics.</li>
-   </ul></div></details>
+   </ul></div></details><span id="tourSlot"></span></div>
  </section>
 
  <main class="panel" id="play">
@@ -1045,6 +1047,17 @@ function init() {
   if (!['3A', '1A'].includes(c)) { try { c = JSON.parse(localStorage.getItem(STORE) || '{}').last; } catch (e) {} }
   if (!['3A', '1A'].includes(c)) c = '3A';
   bind(); setCourse(c); paintIcons();
+  /* first-time tour (games/brand/tour.v1.js): once per device for a new student (no saved progress in either class); 🧭 Tour replays it.
+     The only link setting is ?course=, which still gets the tour. Steps are picked when the tour starts, so only the parts on screen count. */
+  const TOUR = [
+    ['#course', 'Pick your class first: <b>CHEM 3A</b> or <b>CHEM 1A</b>.'],
+    ['#cats', 'Pick what to practice. Tap one or more tiles. Each tile opens its topics, and you can turn each one on or off.'],
+    ['#skillCard', '<b>Skill Check Prep</b>: 10 mixed questions, then a study plan with your weak topics.'],
+    ['#play', 'Your question shows up here. Type your answer and press <b>Check</b>. Milli tells you how you did.'],
+    ['#play .actions', 'Stuck? <b>Hint</b> gives a clue. <b>Step by step</b> walks you through the conversion. <b>Show answer</b> shows it. <b>Video</b> opens a lesson.'],
+    ['#rulesBtn', '<b>Prefix table</b>: every SI prefix and the conversion rules.'],
+    ['section[aria-labelledby="progressTitle"]', 'Your XP, rank, and achievements. Each class saves its own progress on this device.']];
+  if (window.ddTour) ddTour.init({ id: 'metric', button: '#tourSlot', isNew: () => !['3A', '1A'].some(k => PALL[k] && (PALL[k].xp || PALL[k].tried)), steps: () => TOUR.filter(([q]) => { const e = document.querySelector(q); return e && e.getClientRects().length; }) });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 </script>
