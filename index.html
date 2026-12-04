@@ -191,7 +191,7 @@ html.dd-embedded{scroll-padding-top:8px}
 <script src="https://itsdrdan.github.io/games/track.js" defer></script>
 <link rel="stylesheet" href="https://itsdrdan.github.io/games/brand/itsdrdan.css">
 <script src="https://itsdrdan.github.io/games/brand/chemparse.v1.js"></script><!-- shared number reading (never edited; a change is a new version) -->
-<script src="https://itsdrdan.github.io/games/brand/tour.v1.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
+<script src="https://itsdrdan.github.io/games/brand/tour.v2.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 <script src="https://itsdrdan.github.io/games/brand/icons.js" defer></script>
 <!-- Canvas: grow the iframe to fit the game (no inner scrollbar). Idea: Rob Gilley -->
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
@@ -1047,16 +1047,16 @@ function init() {
   if (!['3A', '1A'].includes(c)) { try { c = JSON.parse(localStorage.getItem(STORE) || '{}').last; } catch (e) {} }
   if (!['3A', '1A'].includes(c)) c = '3A';
   bind(); setCourse(c); paintIcons();
-  /* first-time tour (games/brand/tour.v1.js): once per device for a new student (no saved progress in either class); 🧭 Tour replays it.
+  /* first-time tour (games/brand/tour.v2.js): once per device for a new student (no saved progress in either class); 🧭 Tour replays it.
      The only link setting is ?course=, which still gets the tour. Steps are picked when the tour starts, so only the parts on screen count. */
   const TOUR = [
     ['#course', 'Pick your class first: <b>CHEM 3A</b> or <b>CHEM 1A</b>.'],
+    ['#rulesBtn', '<b>Prefix table</b>: every SI prefix and the conversion rules.'],
     ['#cats', 'Pick what to practice. Tap one or more tiles. Each tile opens its topics, and you can turn each one on or off.'],
     ['#skillCard', '<b>Skill Check Prep</b>: 10 mixed questions, then a study plan with your weak topics.'],
-    ['#play', 'Your question shows up here. Type your answer and press <b>Check</b>. Milli tells you how you did.'],
-    ['#play .actions', 'Stuck? <b>Hint</b> gives a clue. <b>Step by step</b> walks you through the conversion. <b>Show answer</b> shows it. <b>Video</b> opens a lesson.'],
-    ['#rulesBtn', '<b>Prefix table</b>: every SI prefix and the conversion rules.'],
-    ['section[aria-labelledby="progressTitle"]', 'Your XP, rank, and achievements. Each class saves its own progress on this device.']];
+    ['#emptyBox', 'Your question shows up here once you pick a tile above.'],
+    ['#play .actions', 'Type your answer and press <b>Check</b>. Stuck? <b>Hint</b> gives a clue. <b>Step by step</b> walks you through it. <b>Show answer</b> shows it.'],
+    ['section[aria-labelledby="progressTitle"]', 'Your XP, rank, and achievements, kept for each class. Saved on this device.']];
   if (window.ddTour) ddTour.init({ id: 'metric', button: '#tourSlot', isNew: () => !['3A', '1A'].some(k => PALL[k] && (PALL[k].xp || PALL[k].tried)), steps: () => TOUR.filter(([q]) => { const e = document.querySelector(q); return e && e.getClientRects().length; }) });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
