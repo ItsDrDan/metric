@@ -976,12 +976,12 @@ function showReport() {
   state.quiz = null; renderChooser();
   $('quizAgain').onclick = startQuiz;
   if ($('practiceMissed')) $('practiceMissed').onclick = () => { state.sel = new Set(missed); afterSelect(); scrollToPlay(); };
-  if (score >= 8) confetti();
+  if (score >= 8) (window.ddParty&&ddParty.big(),confetti());
 }
 
 /* ---------- achievements, toasts, confetti ---------- */
 function checkAch() {
-  ACH.forEach(a => { if (!P.ach[a[0]] && a[4](P)) { P.ach[a[0]] = Date.now(); milliMood('victory', 4000); toast(ACH_ART(a[0]), 'Achievement unlocked!', a[1]); confetti(); } });
+  ACH.forEach(a => { if (!P.ach[a[0]] && a[4](P)) { P.ach[a[0]] = Date.now(); milliMood('victory', 4000); toast(ACH_ART(a[0]), 'Achievement unlocked!', a[1]); (window.ddParty&&ddParty.big(),confetti()); } });
   const r = rankOf(P.xp); if (P.rankSeen !== r.name) { if (P.rankSeen) { milliMood('victory', 4000); toast('medal', 'New rank!', r.name); } P.rankSeen = r.name; }
   save(); renderStats();
 }
