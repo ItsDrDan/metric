@@ -913,7 +913,9 @@ function finishQuestion() {
   $('nextBtn').innerHTML = (state.quiz && state.quiz.i === state.quiz.plan.length - 1 ? 'See my results ' : 'Next question ') + ico('arrow');
   if (!coarse()) { try { $('nextBtn').focus({ preventScroll: true }); } catch (e) {} }
 }
-function setFeedback(kind, html) { const f = $('feedback'); f.className = 'feedback ' + kind; f.innerHTML = html; milliMood(MILLI_MOOD[kind] || 'idle'); }
+function setFeedback(kind, html) { const f = $('feedback'); f.className = 'feedback ' + kind; f.innerHTML = html; milliMood(MILLI_MOOD[kind] || 'idle');
+  // show the feedback after a tap without pushing the question off the top (also inside Canvas, via embed.js)
+  if (html && window.ddView) ddView.reveal(f, { keep: document.querySelector('#playArea .question') }); }
 function showSolution() {
   const q = state.q; if (!q || state.done) return;
   if (!state.logged) { ddLog(false, 'gave-up'); P.tried++; bumpTopic(q.topic, false); markMissed(q); P.streak = 0; if (state.quiz) state.quiz.results.push({ topic: q.topic, tag: q.tag, ok: false }); }
@@ -922,6 +924,8 @@ function showSolution() {
 }
 const coarse = () => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } };
 function scrollToQuestion() {
+  // ddView (embed.js) also moves the Canvas page, on iPhone too; the checks below only see the tall frame
+  if (window.ddView) { ddView.toQuestion($('play')); return; }
   const el = $('play'), r = el.getBoundingClientRect();
   const embedded = document.documentElement.classList.contains('dd-embedded');
   if (embedded || r.top < 0 || r.top > innerHeight * 0.35) { try { el.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }); } catch (e) { el.scrollIntoView(); } }
