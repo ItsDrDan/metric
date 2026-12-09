@@ -48,7 +48,8 @@ main.panel{padding:20px;scroll-margin-top:calc(var(--topbar) + 10px)}
 .play-title{margin:0;font-size:1.2rem;font-weight:600}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line2);background:#fff;border-radius:12px;padding:10px 16px;font-weight:750;color:#34416a;min-height:48px}.btn:hover{background:#f6f7fc}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;font-size:1.02rem}.btn.primary:hover{background:var(--accent-d)}
-.btn.pulse{border-color:var(--amber-line);background:var(--amber);color:var(--amber-ink)}
+.btn.pulse,.actions .btn.dd-show.pulse{border-color:#e0a33a;background:var(--amber);color:var(--amber-ink);box-shadow:0 0 0 3px #f6d48a}
+.chooser>.dd-group:first-child{margin-top:4px}.next-row:has(#nextBtn[hidden]){display:none}
 .tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.tag{font-size:.78rem;font-weight:800;color:var(--muted);background:#f2f3f8;border-radius:99px;padding:4px 10px}.tag.quiz{background:var(--lav);color:#4b4590}
 .question{border:1px solid var(--line);border-radius:var(--r-md);background:#fbfbfe;padding:16px}
 .equation{text-align:center;font-size:clamp(1.6rem,6vw,2.6rem);font-weight:800;background:var(--accent-soft);border-radius:var(--r-sm);padding:14px;margin-bottom:12px;overflow-x:auto;color:#26326a;letter-spacing:.02em;overflow-wrap:anywhere}
@@ -126,10 +127,6 @@ details.section>summary small{display:block;font-family:var(--font);font-weight:
 .video-list{display:grid;gap:8px;align-content:start}.lesson-card{display:flex;gap:11px;text-align:left;align-items:start;border:1px solid var(--line);background:#fafbff;border-radius:12px;padding:9px;width:100%}
 .lesson-card img{width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:7px;flex:none;background:#e6e8f2}.lesson-card b{display:block;font-size:.9rem;line-height:1.3}.lesson-card small{display:block;color:var(--muted);font-size:.76rem}.lesson-card.active{border-color:var(--accent);background:var(--accent-soft)}
 .chapter-links{display:flex;gap:14px;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:16px;padding-top:12px;font-size:.92rem}.chapter-links a{color:var(--accent-d);font-weight:750}
-.howto-row{display:flex;gap:10px;align-items:flex-start;margin:12px 0 0}.howto-row>.howto-d{flex:1;min-width:0;margin:0}.howto-row #tourSlot .ddtour-btn{min-height:46px}
-.howto-d{margin:12px 0 0;border:1px solid var(--line);border-radius:var(--r-md);background:#fff}
-.howto-d>summary{cursor:pointer;padding:11px 15px;font-weight:600;list-style:none;display:flex;align-items:center;gap:8px}.howto-d>summary::-webkit-details-marker{display:none}
-.howto-d>div{padding:0 16px 14px;color:var(--muted)}.howto-d ul{margin:4px 0;padding-left:20px}
 
 /* reference dialog */
 dialog{border:0;border-radius:18px;box-shadow:0 24px 80px #14173855;padding:0;width:min(860px,calc(100vw - 16px));max-height:90vh}dialog::backdrop{background:#15182b80}
@@ -174,7 +171,9 @@ table.ref td.std{font-variant-numeric:tabular-nums;word-break:break-all}
 
 @media(max-width:760px){
  html{scroll-padding-top:8px}
- .tb{gap:8px;padding:8px 10px}.tb-brand{font-size:1rem}.logo-tile{width:34px;height:34px}.tb-xp{min-width:0}.tb-xp .xpbar{width:70px}.tb-btn .lbl{display:none}
+ .tb{gap:8px;padding:8px 10px}.tb-brand{font-size:1rem}.logo-tile{width:34px;height:34px}.tb-xp{min-width:0}.tb-xp .xpbar{width:70px}.tb-btn{flex-direction:column;justify-content:center;gap:2px;padding:4px 10px;font-size:11px;line-height:1}.tb-btn .lbl{display:block} /* top-bar icons say what they are (button standard 2026-12-08) */
+ /* two rows on a phone: name, streak, Prefix table / class switch, XP (it was three rows at 375 px) */
+ .tb-streak{order:1}.tb-btn{order:2}.seg{order:3}.tb-xp{order:4;flex:1 1 0;min-width:0}.tb-xp>div{min-width:0}.tb-xp b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tb-xp .xpbar{max-width:100%}
  .topbar{position:relative}
  .seg button{padding:8px 13px}.intro-logo{width:64px;height:64px}
  .cats{grid-template-columns:1fr 1fr;gap:9px}.cat{min-height:140px;padding:12px 8px}.cat-ico{width:54px;height:54px}.cat b{font-size:1.02rem}.cat small{font-size:.8rem}.chip-row>span{min-width:100%}
@@ -187,6 +186,7 @@ table.ref td.std{font-variant-numeric:tabular-nums;word-break:break-all}
  .lede{font-size:.95rem}
 }
 html.dd-embedded{scroll-padding-top:8px}
+@media(max-width:340px){.tb-btn{padding:4px 8px}.tb-btn .lbl{display:none}.tb-xp .ico{display:none}.seg button{padding:8px 10px}} /* still two rows on a 320 px phone */
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <script src="https://itsdrdan.github.io/games/track.js" defer></script>
@@ -209,37 +209,40 @@ html.dd-embedded{scroll-padding-top:8px}
 
 <div class="wrap">
  <section class="intro"><img class="intro-logo" src="assets/logo-256.webp" width="96" height="96" alt="Prefix Power-Up logo: Milli the tape measure leaping up a staircase of blocks toward a lightning bolt"><div><p class="eyebrow" id="eyebrow">CHEM 3A · Chapter 1: Basics of Measurement</p><h1>Prefix Power-Up</h1><p class="lede">Learn the SI prefixes, then use them to convert units. Pick a tile to start.</p></div></section>
- <section class="chooser" aria-labelledby="pickTitle">
-  <h2 class="pick-title" id="pickTitle"><span class="stepnum">1</span>What do you want to practice? <small>Pick one or more.</small></h2>
-  <div class="cats" id="cats"></div>
-  <div class="chips-wrap" id="chipsWrap" hidden><h3 class="pick-title small"><span class="stepnum">2</span>Topics <small>Tap to turn on or off. Mix as many as you like.</small></h3><div class="chips" id="chips"></div></div>
-  <button type="button" class="skill-card" id="skillCard"><img src="assets/menu/mode-skill.webp" width="58" height="58" alt="" aria-hidden="true"><span><b>Skill Check Prep</b><small>10 mixed questions, then a study plan.</small></span><span class="go" data-icon="arrow" aria-hidden="true"></span></button>
-  <div class="howto-row"><details class="howto-d"><summary><span data-icon="bulb" aria-hidden="true"></span>How to play</summary><div>
-   <ul>
-    <li>Tap one or more tiles above. Each tile opens its topics, which you can turn on or off.</li>
+ <ol class="dd-steps" aria-label="How to play"><li><i>1</i><span>Pick your class and a tile</span></li><li><i>2</i><span>Type the answer, then <b>Check</b></span></li><li><i>3</i><span>Stuck? <b>💡 Hint</b></span></li></ol>
+ <div class="dd-help"><div id="tourSlot"></div><details class="dd-tips"><summary>More tips</summary><ul>
+    <li>Tap one or more tiles. Each tile opens its topics, which you can turn on or off.</li>
     <li>Type numbers in decimal or scientific notation. <b>4.5E-6</b>, <b>4.5e-6</b>, <b>4.5×10^-6</b> and <b>4.5*10^-6</b> all work. You can leave the unit off.</li>
     <li>Prefix symbols are case-sensitive (M is mega, m is milli). No µ key? Type <b>u</b> for micro.</li>
-    <li>Stuck? Use <b>Hint</b>, <b>Step by step</b> (it walks you through the conversion factor) or <b>Show answer</b>.</li>
-    <li><b>Skill Check Prep</b> gives you 10 mixed questions, then a study plan with your weak topics.</li>
-   </ul></div></details><span id="tourSlot"></span></div>
+    <li>Stuck? Use <b>💡 Hint</b>, <b>Step by step</b> (it walks you through the conversion factor) or <b>👀 Show answer</b> (it earns less XP).</li>
+    <li><b>Prefix table</b> (top right) has every SI prefix and the conversion rules.</li>
+    <li><b>Skip ↻</b> gives you a different question.</li>
+    <li>Ready? <b>Skill Check Prep</b> gives you 10 mixed questions, then a study plan with your weak topics.</li>
+   </ul></details></div>
+ <section class="chooser" aria-labelledby="pickTitle">
+  <h2 class="dd-group" id="pickTitle"><i>1</i>Practice <small>· pick one or more</small></h2>
+  <div class="cats" id="cats"></div>
+  <div class="chips-wrap" id="chipsWrap" hidden><h3 class="pick-title small">Topics <small>Tap to turn on or off. Mix as many as you like.</small></h3><div class="chips" id="chips"></div></div>
+  <h2 class="dd-group"><i>2</i>Test yourself</h2>
+  <button type="button" class="skill-card" id="skillCard"><img src="assets/menu/mode-skill.webp" width="58" height="58" alt="" aria-hidden="true"><span><b>Skill Check Prep</b><small>10 mixed questions, then a study plan.</small></span><span class="go" data-icon="arrow" aria-hidden="true"></span></button>
  </section>
 
  <main class="panel" id="play">
-  <div class="play-head"><h2 class="play-title" id="playTitle">Practice</h2><button type="button" id="skipBtn" class="btn">New question <span data-icon="arrow" aria-hidden="true"></span></button></div>
+  <div class="play-head"><h2 class="play-title" id="playTitle">Practice</h2><button type="button" id="skipBtn" class="btn dd-btn-quiet">Skip ↻</button></div>
   <div class="empty" id="emptyBox"><span data-icon="arrow" aria-hidden="true"></span> Pick something above to get your first question.</div>
   <section id="reportBox" class="example" hidden></section>
   <div id="playArea" hidden>
    <div class="quiz-bar" id="quizBar" hidden><span></span></div>
    <div class="tags"><span class="tag" id="topicTag"></span><span class="tag" id="subTag"></span><span class="tag quiz" id="quizTag" hidden></span></div>
    <section class="question"><div class="equation" id="equation"></div><p class="prompt" id="prompt"></p></section>
-   <div class="answer" id="answerRow"><input id="answer" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer"><span class="unit" id="unit"></span><button type="button" class="btn primary" id="checkBtn">Check</button></div>
+   <div class="answer" id="answerRow"><input id="answer" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer"><span class="unit" id="unit"></span><button type="button" class="btn primary dd-btn" id="checkBtn">Check</button></div>
    <p class="typing-note" id="typingNote"></p>
    <p class="calc-tip" id="calcTip" hidden></p>
    <div class="fb-row"><img class="milli-mood" id="milliMood" src="assets/mascot/milli-idle.webp" width="64" height="64" alt="" aria-hidden="true"><div class="feedback" id="feedback" role="status" aria-live="polite" tabindex="-1"></div></div>
-   <div class="actions"><button type="button" class="btn" id="hintBtn"><span data-icon="bulb" aria-hidden="true"></span>Hint</button><button type="button" class="btn" id="guideBtn" aria-pressed="false"><span data-icon="levels" aria-hidden="true"></span>Step by step</button><button type="button" class="btn" id="solBtn"><span data-icon="eye" aria-hidden="true"></span>Show answer</button><button type="button" class="btn" id="videoBtn"><span data-icon="video" aria-hidden="true"></span>Video</button></div>
+   <div class="next-row"><button type="button" id="nextBtn" class="btn primary dd-btn" hidden>Next question <span data-icon="arrow" aria-hidden="true"></span></button></div>
+   <div class="actions"><button type="button" class="btn dd-btn-soft dd-hint" id="hintBtn"><span data-icon="bulb" aria-hidden="true"></span>Hint</button><button type="button" class="btn dd-btn-soft dd-show" id="solBtn"><span data-icon="eye" aria-hidden="true"></span>Show answer</button><button type="button" class="btn dd-btn-quiet" id="guideBtn" aria-pressed="false"><span data-icon="levels" aria-hidden="true"></span>Step by step</button><button type="button" class="btn dd-btn-quiet" id="videoBtn"><span data-icon="video" aria-hidden="true"></span>Video</button></div>
    <div class="guide" id="guide" hidden></div>
    <div class="detail" id="hintBox" hidden></div>
-   <div class="next-row"><button type="button" id="nextBtn" class="btn primary" hidden>Next question <span data-icon="arrow" aria-hidden="true"></span></button></div>
   </div>
   <p class="note-small">This game collects anonymous practice stats (no names or student IDs) to help plan new lessons.<br><span class="dd-credit" style="display:inline-block;margin-top:6px"><strong>Game design and chemistry by ItsDrDan.</strong><br>I used AI (Claude by Anthropic) to help write the code, the way I hope you'll use it: as a tool, while checking every answer and understanding the chemistry and math behind it.</span></p>
  </main>
@@ -843,11 +846,12 @@ function newQuestion(focus) {
   $('prompt').innerHTML = q.prompt;
   $('unit').innerHTML = q.kind === 'num' && q.unit ? q.unit : '';
   const inp = $('answer'); inp.value = ''; inp.disabled = false; inp.placeholder = q.placeholder || 'Type your answer';
-  inp.setAttribute('inputmode', 'text'); $('checkBtn').textContent = 'Check';
+  inp.setAttribute('inputmode', 'text'); $('checkBtn').textContent = 'Check'; $('checkBtn').hidden = false;
   $('typingNote').innerHTML = typingNote(q);
   $('calcTip').hidden = !q.calcTip; $('calcTip').innerHTML = q.calcTip ? calcTip(q) : '';
   $('feedback').className = 'feedback'; $('feedback').innerHTML = ''; milliMood('idle');
   $('hintBox').hidden = true; $('nextBtn').hidden = true; $('solBtn').classList.remove('pulse');
+  $('hintBtn').hidden = false; $('solBtn').hidden = false;
   $('guideBtn').hidden = !q.steps || !q.steps.length; setGuide(state.guideOn && !state.quiz);
   setVideoFor(q.video || T.video);
   renderChooser(); paintIcons($('play'));
@@ -910,7 +914,8 @@ function grade(ok, slip, note, sci) {
   save(); renderStats(); checkAch();
 }
 function finishQuestion() {
-  $('answer').disabled = true; $('checkBtn').textContent = 'Next';
+  $('answer').disabled = true; $('checkBtn').textContent = 'Next'; $('checkBtn').hidden = true; /* one filled button at a time: Next question → under the explanation */
+  $('hintBtn').hidden = true; $('solBtn').hidden = true; /* nothing left to hint at; Step by step and Video stay for review */
   $('nextBtn').hidden = false;
   $('nextBtn').innerHTML = (state.quiz && state.quiz.i === state.quiz.plan.length - 1 ? 'See my results ' : 'Next question ') + ico('arrow');
   if (!coarse()) { try { $('nextBtn').focus({ preventScroll: true }); } catch (e) {} }
@@ -1058,10 +1063,12 @@ function init() {
   const TOUR = [
     ['#course', 'Pick your class first: <b>CHEM 3A</b> or <b>CHEM 1A</b>.'],
     ['#rulesBtn', '<b>Prefix table</b>: every SI prefix and the conversion rules.'],
-    ['#cats', 'Pick what to practice. Tap one or more tiles. Each tile opens its topics, and you can turn each one on or off.'],
-    ['#skillCard', '<b>Skill Check Prep</b>: 10 mixed questions, then a study plan with your weak topics.'],
+    ['#cats', '<b>Practice</b>: tap one or more tiles. Each tile opens its topics, and you can turn each one on or off.'],
+    ['#skillCard', '<b>Test yourself</b> when you are ready: <b>Skill Check Prep</b> is 10 mixed questions, then a study plan with your weak topics.'],
+    ['.dd-tips', '<b>More tips</b>: how to type answers (4.5E-6 works) and the µ shortcut.'],
     ['#emptyBox', 'Your question shows up here once you pick a tile above.'],
-    ['#play .actions', 'Type your answer and press <b>Check</b>. Stuck? <b>Hint</b> gives a clue. <b>Step by step</b> walks you through it. <b>Show answer</b> shows it.'],
+    ['#play .actions', 'Type your answer and press <b>Check</b>. Stuck? <b>Hint</b> gives a clue. <b>Show answer</b> shows it. <b>Step by step</b> walks you through it. After you check, <b>Next question →</b> shows up right under the explanation.'],
+    ['#skipBtn', 'Want a different question? Tap <b>Skip ↻</b>.'],
     ['section[aria-labelledby="progressTitle"]', 'Your XP, rank, and achievements, kept for each class. Saved on this device.']];
   if (window.ddTour) ddTour.init({ id: 'metric', button: '#tourSlot', isNew: () => !['3A', '1A'].some(k => PALL[k] && (PALL[k].xp || PALL[k].tried)), steps: () => TOUR.filter(([q]) => { const e = document.querySelector(q); return e && e.getClientRects().length; }) });
 }
