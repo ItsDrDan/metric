@@ -268,7 +268,7 @@ html.dd-embedded{scroll-padding-top:8px}
 
 <script>
 /* ===================== Prefix Power-Up: data + question engine ===================== */
-// Every SI prefix the game uses. core = the must-know list (giga through pico). Ranges per course are below.
+// Every SI prefix the game uses. core = the must-know list (giga through pico). Ranges per course are below (both tera through femto, the green-sheet list).
 const allPrefixes = [
   { name: 'tera',  symbol: 'T',  exponent: 12,  core: false },
   { name: 'giga',  symbol: 'G',  exponent: 9,   core: true },
@@ -285,7 +285,7 @@ const allPrefixes = [
   { name: 'femto', symbol: 'f',  exponent: -15, core: false }
 ];
 const courseSettings = {
-  '3A': { name: 'CHEM 3A', maxExponent: 12, minExponent: -12 },
+  '3A': { name: 'CHEM 3A', maxExponent: 12, minExponent: -15 },
   '1A': { name: 'CHEM 1A', maxExponent: 12, minExponent: -15 }
 };
 const getActivePrefixes = (course = '3A') => allPrefixes.filter(p => p.exponent <= courseSettings[course].maxExponent && p.exponent >= courseSettings[course].minExponent);
@@ -519,11 +519,15 @@ function fracHTML(f) {
   return f.pow > 1 ? `<span class="paren">(</span>${fr}<span class="paren">)</span><sup>${f.pow}</sup>` : fr;
 }
 const flip = f => ({ num: f.den, den: f.num, pow: f.pow });
-// "1 mg = 10⁻³ g": the side written as 1 goes first
-const relHTML = f => (f.den.e === 0 ? `1 ${f.den.u} = ${side(f.num)}` : `1 ${f.num.u} = ${side(f.den)}`);
+// Both ways (Dr. Dan's ruling 2026-12-09): "1 g = 1000 mg (1 mg = 10⁻³ g)". Bigger unit as 1 first, then the prefixed unit as 1.
+const bigNum = k => (k <= 3 ? exponentToStandard(k) : k === 4 ? addCommas(exponentToStandard(k)) : pow10HTML(k));
+const bothWays = (big, small, k) => `1 ${big} = ${bigNum(k)} ${small} (1 ${small} = ${pow10HTML(-k)} ${big})`;
+const relParts = f => (f.den.e === 0 ? { pre: f.den.u, base: f.num.u, e: f.num.e } : { pre: f.num.u, base: f.den.u, e: f.den.e });
+const relHTML = f => { const r = relParts(f); return r.e === 0 ? `1 ${r.pre} = 1 ${r.base}` : r.e < 0 ? bothWays(r.base, r.pre, -r.e) : bothWays(r.pre, r.base, r.e); };
 function wrongRel(f) {
-  const s = f.den.e === 0 ? [f.den, f.num] : [f.num, f.den];
-  return `1 ${s[0].u} = ${s[1].e === 0 ? pow10HTML(3) : pow10HTML(-s[1].e)} ${s[1].u}`;
+  const r = relParts(f);
+  if (r.e === 0) return `1 ${r.pre} = ${pow10HTML(3)} ${r.base}`;
+  return r.e < 0 ? bothWays(r.pre, r.base, -r.e) : bothWays(r.base, r.pre, r.e);
 }
 const prefUnit = (p, u) => (p ? p.symbol : '') + u;
 function chainFor(pf, pt, u, n = 1) {
@@ -550,11 +554,11 @@ function convQ(s) {
   const steps = [];
   if (s.factors.length > 1 && !s.customSteps) steps.push({ ask: `Plan the route from ${s.fromU} to ${s.toU}.`, choices: shuffle([{ html: s.route, ok: true }, { html: `${s.fromU} → ${s.toU} in one jump`, why: 'There is no single prefix-to-prefix factor on the prefix table. Go through the base unit.' }]), why: 'Every prefix is defined from the base unit, so go through it.' });
   s.factors.forEach((f, i) => {
-    if (!s.customSteps) steps.push({ ask: `What does <b>${f.den.e === 0 ? f.den.u : f.num.u}</b> mean?`, choices: shuffle([{ html: relHTML(f), ok: true }, { html: wrongRel(f), why: 'Check the sign: a prefix smaller than 1 has a negative exponent.' }]), why: (() => { const e = f.den.e === 0 ? f.num.e : f.den.e; return e === 0 ? 'They are the same size.' : `${e < 0 ? 'Smaller' : 'Bigger'} than the base unit, so the exponent is ${e < 0 ? 'negative' : 'positive'}.`; })() });
+    if (!s.customSteps) steps.push({ ask: `What does <b>${f.den.e === 0 ? f.den.u : f.num.u}</b> mean?`, choices: shuffle([{ html: relHTML(f), ok: true }, { html: wrongRel(f), why: 'Check which unit is bigger. A prefix smaller than 1 has a negative exponent, so it takes many of the small unit to make 1 of the base unit (1 g = 1000 mg).' }]), why: (() => { const e = f.den.e === 0 ? f.num.e : f.den.e; return e === 0 ? 'They are the same size.' : `${e < 0 ? 'Smaller' : 'Bigger'} than the base unit, so the exponent is ${e < 0 ? 'negative' : 'positive'}.`; })() });
     if (f.pow > 1) steps.push({ ask: `The unit is ${f.pow === 2 ? 'squared' : 'cubed'}. What do you do with the factor?`, choices: shuffle([{ html: `${f.pow === 2 ? 'Square' : 'Cube'} the whole factor: ${fracHTML(f)}`, ok: true }, { html: `Use ${fracHTML({ ...f, pow: 1 })} once`, why: `${powU(f.den.u, f.pow)} means ${f.den.u} × ${f.den.u}${f.pow === 3 ? ' × ' + f.den.u : ''}, so the factor is used ${f.pow} times.` }]), why: `Raise the number <b>and</b> the unit to the ${f.pow === 2 ? '2nd' : '3rd'} power, so ${powU(f.den.u, f.pow)} cancels.` });
     steps.push({ ask: `Which way do you write ${s.factors.length > 1 ? `factor ${i + 1}` : 'the conversion factor'}?`, choices: shuffle([{ html: fracHTML(f), ok: true }, { html: fracHTML(flip(f)), why: `Put <b>${powU(f.den.u, f.pow)}</b> on the bottom so it cancels the ${powU(f.den.u, f.pow)} you have.` }]), why: `${powU(f.den.u, f.pow)} on the bottom cancels; ${powU(f.num.u, f.pow)} is left on top.` });
   });
-  steps.push({ final: true, ask: `Multiply it out: ${given} × ${s.factors.map(fracHTML).join(' × ')}. The powers of ten add up to ${pow10HTML(D)}, so ${D === 0 ? 'the number stays the same' : `${opWord} ${pow10HTML(Math.abs(D)).replace('−', '')}`}. Type your answer.` });
+  steps.push({ final: true, ask: `Multiply it out: ${given} × ${s.factors.map(fracHTML).join(' × ')}. Multiply everything on top, then divide by everything on the bottom. Quick check: the powers of ten add up to ${pow10HTML(D)}, so ${D === 0 ? 'the number stays the same' : `you ${opWord} ${pow10HTML(Math.abs(D)).replace('−', '')}`}. Type your answer.` });
   const toWord = D < 0 ? 'bigger' : 'smaller';
   return {
     topic: s.topic, tag: s.tag, kind: 'num', video: s.video || TOPICS[s.topic].video, prefixes: s.prefixes, calcTip: true,
@@ -741,14 +745,14 @@ const SKILL_PLAN = {
   '1A': ['symbolToNumber', 'symbolToPrefix', 'prefixToSymbol', 'scientificToPrefix', 'toBase', 'fromBase', 'twoPrefix', 'area', 'volume', 'cm3ml']
 };
 const STUDY_TIPS = {
-  prefixToNumber: 'Memorize the ladder: G 10⁹, M 10⁶, k 10³, d 10⁻¹, c 10⁻², m 10⁻³, µ 10⁻⁶, n 10⁻⁹, p 10⁻¹².',
+  prefixToNumber: 'Memorize the ladder: G 10⁹, M 10⁶, k 10³, d 10⁻¹, c 10⁻², m 10⁻³, µ 10⁻⁶, n 10⁻⁹, p 10⁻¹². Mnemonic: “Great Mighty King Henry Died By Drinking Chocolate Milk Monday Night” = G, M, k, h, da, base unit, d, c, m, µ, n.',
   symbolToNumber: 'Symbols are case-sensitive: M (mega) vs m (milli). µ is micro.',
   prefixToSymbol: 'Capital letters only for mega and bigger (M, G, T).',
   symbolToPrefix: 'Say the symbol and name out loud together: “k, kilo, 10³.”',
   scientificToPrefix: 'Negative exponent → a prefix smaller than 1.',
   standardToPrefix: 'Count decimal places (small numbers) or zeros (big numbers) to get the exponent.',
-  toBase: 'Put the prefixed unit on the bottom of the factor: (10⁻³ g / 1 mg).',
-  fromBase: 'Put the base unit on the bottom: (1 mg / 10⁻³ g).',
+  toBase: '1 g = 1000 mg (1 mg = 10⁻³ g). Put the prefixed unit on the bottom of the factor: (10⁻³ g / 1 mg).',
+  fromBase: '1 g = 1000 mg (1 mg = 10⁻³ g). Put the base unit on the bottom: (1 mg / 10⁻³ g).',
   iv: '1 L = 1000 mL.',
   twoPrefix: 'Go through the base unit: two factors, each with the old unit on the bottom.',
   dose: '1 mg = 1000 mcg (µg). Doses that are off by 1000 are a red flag.',
@@ -1018,14 +1022,15 @@ function renderRules() {
   $('rulesTitle').textContent = courseSettings[c].name + ' SI Prefix Reference';
   const rows = getActivePrefixes(c).map(p => `<tr class="${p.core ? 'core' : ''}"><td>${p.name}</td><td><b>${p.symbol}</b></td><td>10${exponentToSuperscript(p.exponent)}</td><td class="std">${addCommas(exponentToStandard(p.exponent))}</td></tr>`).join('');
   $('rulesBody').innerHTML = `<div class="table-wrap"><table class="ref"><thead><tr><th>Prefix</th><th>Symbol</th><th>Scientific Notation</th><th>Standard Notation</th></tr></thead><tbody>${rows}</tbody></table></div>
-   <p class="note-small" style="margin:6px 0 12px">${c === '3A' ? 'CHEM 3A range: tera (10¹²) through pico (10⁻¹²). <b>Bold</b> prefixes (giga through pico) are the must-knows.' : 'CHEM 1A range: tera (10¹²) through femto (10⁻¹⁵).'} Symbols are case-sensitive: M = mega, m = milli.</p>
+   <p class="note-small" style="margin:6px 0 12px">${c === '3A' ? 'CHEM 3A range: tera (10¹²) through femto (10⁻¹⁵), the green-sheet list. <b>Bold</b> prefixes (giga through pico) are the must-knows.' : 'CHEM 1A range: tera (10¹²) through femto (10⁻¹⁵).'} Symbols are case-sensitive: M = mega, m = milli.</p>
    <div class="rule-grid">
-   <div class="rule"><h3>Factor-label setup</h3><p>Write what you have, then a factor with that unit on the <b>bottom</b> so it cancels.</p><div class="chain">2.5 mg <span class="x">×</span>${fracHTML({ num: { e: -3, u: 'g' }, den: { e: 0, u: 'mg' }, pow: 1 })}<span class="x">=</span><b>2.5 × 10<sup>−3</sup> g</b></div></div>
+   <div class="rule"><h3>Factor-label setup</h3><p>Write what you have, then a factor with that unit on the <b>bottom</b> so it cancels. Each prefix fact works both ways: 1 g = 1000 mg (1 mg = 10<sup>−3</sup> g). Multiply the tops, divide by the bottoms.</p><div class="chain">2.5 mg <span class="x">×</span>${fracHTML({ num: { e: -3, u: 'g' }, den: { e: 0, u: 'mg' }, pow: 1 })}<span class="x">=</span><b>2.5 × 10<sup>−3</sup> g</b></div></div>
    <div class="rule"><h3>Two prefixes: go through the base unit</h3><p>mg → g → µg:</p><div class="chain">2.5 mg <span class="x">×</span>${fracHTML({ num: { e: -3, u: 'g' }, den: { e: 0, u: 'mg' }, pow: 1 })}<span class="x">×</span>${fracHTML({ num: { e: 0, u: 'µg' }, den: { e: -6, u: 'g' }, pow: 1 })}<span class="x">=</span><b>2.5 × 10<sup>3</sup> µg</b></div></div>
    <div class="rule"><h3>Squared and cubed units</h3><p>Raise the whole factor to the power: (10<sup>−2</sup> m / 1 cm)<sup>3</sup> → 1 cm<sup>3</sup> = 10<sup>−6</sup> m<sup>3</sup>. 1 m<sup>2</sup> = 10<sup>4</sup> cm<sup>2</sup>.</p></div>
    <div class="rule"><h3>cm³ = mL</h3><p>1 cm<sup>3</sup> = 1 mL exactly. 1000 cm<sup>3</sup> = 1 L. 1 m<sup>3</sup> = 1000 L.</p></div>
    <div class="rule"><h3>Health care</h3><p><b>mcg</b> is how µg is written on labels: 1 mg = 1000 mcg. IV bags: 1 L = 1000 mL.</p></div>
    <div class="rule"><h3>Bigger unit, smaller number</h3><p>Going from mg to g (a bigger unit), the number gets smaller. Going from g to mg, it gets bigger.</p></div>
+   <div class="rule wide"><h3>Prefix order mnemonic</h3><p>“<b>G</b>reat <b>M</b>ighty <b>K</b>ing <b>H</b>enry <b>D</b>ied <b>B</b>y <b>D</b>rinking <b>C</b>hocolate <b>M</b>ilk <b>M</b>onday <b>N</b>ight”: giga, mega, kilo, hecto, deca, <b>base unit</b>, deci, centi, milli, micro, nano.</p></div>
    <div class="rule wide"><h3>TI-36X Pro tips</h3><p>For 4.5 × 10<sup>−6</sup>, press <b>4.5 [×10ⁿ] [(−)] 6</b>. The ×10ⁿ key is the <b>EE</b> key; the screen shows 4.5E−6. Use the <b>(−)</b> key, not the minus key, for a negative exponent.</p><p>Using <b>^</b> instead? Put the power of ten in parentheses: 2.5 ÷ <b>(10^(−3))</b>, or 2.5 ÷ <b>(1 × 10^(−3))</b>. Typed without parentheses, 2.5 ÷ 1 × 10^(−3) divides by 1 and then multiplies by 10<sup>−3</sup>: wrong answer. With the EE key, 2.5 ÷ 1E−3 is safe because 1E−3 is one number.</p></div>
    <div class="rule wide"><h3>Typing answers here</h3><p>4.5E-6, 4.5e-6, 4.5×10^-6, 4.5*10^-6 and 0.0000045 all work. Prefix values can be typed 10^-3 or 0.001. Type <b>u</b> if you have no µ key.</p></div></div>`;
 }
