@@ -198,6 +198,7 @@ html.dd-embedded{scroll-padding-top:8px}
 <!-- Canvas: grow the iframe to fit the game (no inner scrollbar). Idea: Rob Gilley -->
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/party.v1.js" defer></script>
+<script src="https://itsdrdan.github.io/games/brand/methods.v1.js" defer></script><!-- shared "How we solve it in class" cards (never edited; a change is a new version) -->
 </head>
 <body><canvas id="celebrationCanvas" aria-hidden="true" hidden></canvas><div class="toasts" id="toasts" aria-live="polite"></div>
 <header class="topbar"><div class="tb">
@@ -915,12 +916,12 @@ function grade(ok, slip, note, sci) {
     let xp = 10; if (first) xp += 5; if (!state.helped) xp += 5;
     if (first) { P.streak++; P.best = Math.max(P.best, P.streak); xp += 2 * Math.min(P.streak, 5); }
     P.xp += xp; P.correct++; if (!state.helped && first) P.noHelp++; if (sci) P.sciRight = (P.sciRight || 0) + 1;
-    setFeedback('good', `<b>${pick(['Correct!', 'Nice work!', 'You got it!', 'Exactly right!', 'Powered up!'])}</b> <span class="xp-pop">+${xp} XP</span>${note ? ' ' + note : ''}<div class="sol">${q.solution}</div>`);
+    setFeedback('good', `<b>${pick(['Correct!', 'Nice work!', 'You got it!', 'Exactly right!', 'Powered up!'])}</b> <span class="xp-pop">+${xp} XP</span>${note ? ' ' + note : ''}<div class="sol">${q.solution}${methodCard(q)}</div>`);
     finishQuestion();
   } else {
     if (first) P.streak = 0;
     let msg = `<b>Not quite.</b> ${note || 'Check the prefix table and try again.'}`;
-    if (state.quiz) { msg += `<div class="sol">Answer: <b>${q.answer}</b><br>${q.solution}</div>`; state.done = true; finishQuestion(); }
+    if (state.quiz) { msg += `<div class="sol">Answer: <b>${q.answer}</b><br>${q.solution}${methodCard(q)}</div>`; state.done = true; finishQuestion(); }
     else if (state.tries >= 2) { msg += '<br>Stuck? Try <b>Step by step</b> or <b>Show answer</b>.'; $('solBtn').classList.add('pulse'); }
     setFeedback('bad', msg);
   }
@@ -933,6 +934,11 @@ function finishQuestion() {
   $('nextBtn').innerHTML = (state.quiz && state.quiz.i === state.quiz.plan.length - 1 ? 'See my results ' : 'Next question ') + ico('arrow');
   if (!coarse()) { try { $('nextBtn').focus({ preventScroll: true }); } catch (e) {} }
 }
+/* "How we solve it in class" card (shared games/brand/methods.v1.js), picked from the topic. Shown only with the worked answer
+   (right answer, Show answer, or a Skill Check miss). */
+const METHOD_OF = { prefixToNumber: 'meas.prefixes', symbolToNumber: 'meas.prefixes', prefixToSymbol: 'meas.prefixes', symbolToPrefix: 'meas.prefixes', scientificToPrefix: 'meas.prefixes', standardToPrefix: 'meas.prefixes',
+  toBase: 'meas.prefix', fromBase: 'meas.prefix', iv: 'meas.prefix', twoPrefix: 'meas.chain', dose: 'meas.chain', area: 'meas.cubed', volume: 'meas.cubed', cm3ml: 'meas.cubed' };
+const methodCard = q => (q && METHOD_OF[q.topic] && window.ddMethod ? ddMethod.html(METHOD_OF[q.topic]) : '');
 function setFeedback(kind, html) { const f = $('feedback'); f.className = 'feedback ' + kind; f.innerHTML = html; milliMood(MILLI_MOOD[kind] || 'idle');
   // show the feedback after a tap without pushing the question off the top (also inside Canvas, via embed.js)
   if (html && window.ddView) ddView.reveal(f, { keep: document.querySelector('#playArea .question') }); }
@@ -940,7 +946,7 @@ function showSolution() {
   const q = state.q; if (!q || state.done) return;
   if (!state.logged) { ddLog(false, 'gave-up'); P.tried++; bumpTopic(q.topic, false); markMissed(q); P.streak = 0; if (state.quiz) state.quiz.results.push({ topic: q.topic, tag: q.tag, ok: false }); }
   state.done = true; state.helped = true; save(); renderStats();
-  setFeedback('info', `<b>Answer: ${q.answer}</b><div class="sol">${q.solution}</div>`); finishQuestion();
+  setFeedback('info', `<b>Answer: ${q.answer}</b><div class="sol">${q.solution}${methodCard(q)}</div>`); finishQuestion();
 }
 const coarse = () => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } };
 function scrollToQuestion() {
@@ -1081,7 +1087,7 @@ function init() {
     ['#skillCard', '<b>Test yourself</b> when you are ready: <b>Skill Check Prep</b> is 10 mixed questions, then a study plan with your weak topics.'],
     ['.dd-tips', '<b>More tips</b>: how to type answers (4.5E-6 works) and the µ shortcut.'],
     ['#emptyBox', 'Your question shows up here once you pick a tile above.'],
-    ['#play .actions', 'Type your answer and press <b>Check</b>. Stuck? <b>Hint</b> gives a clue. <b>Show answer</b> shows it. <b>Step by step</b> walks you through it. After you check, <b>Next question →</b> shows up right under the explanation.'],
+    ['#play .actions', 'Type your answer and press <b>Check</b>. Stuck? <b>Hint</b> gives a clue. <b>Show answer</b> shows it, and under it <b>📋 How we solve it in class</b> lists the steps the way Dr. Dan does them in class. <b>Step by step</b> walks you through it. After you check, <b>Next question →</b> shows up right under the explanation.'],
     ['#skipBtn', 'Want a different question? Tap <b>Skip ↻</b>.'],
     ['section[aria-labelledby="progressTitle"]', 'Your XP, rank, and achievements, kept for each class. Saved on this device.']];
   if (window.ddTour) ddTour.init({ id: 'metric', button: '#tourSlot', isNew: () => !['3A', '1A'].some(k => PALL[k] && (PALL[k].xp || PALL[k].tried)), steps: () => TOUR.filter(([q]) => { const e = document.querySelector(q); return e && e.getClientRects().length; }) });
