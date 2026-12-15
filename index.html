@@ -189,6 +189,39 @@ table.ref td.std{font-variant-numeric:tabular-nums;word-break:break-all}
 html.dd-embedded{scroll-padding-top:8px}
 @media(max-width:340px){.tb-btn{padding:4px 8px}.tb-btn .lbl{display:none}.tb-xp .ico{display:none}.seg button{padding:8px 10px}} /* still two rows on a 320 px phone */
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* Desktop layout (1100 px and wider): the topic picker runs down the left and the play card sits beside it, so a question shows on the first screen. Phones and tablets are unchanged. */
+@media(min-width:1100px){
+.wrap{max-width:1380px;display:grid;grid-template-columns:340px minmax(0,1fr);grid-template-rows:repeat(3,auto) repeat(12,auto) 1fr;column-gap:22px;align-items:start}
+.wrap>*{grid-column:2;min-width:0}
+.wrap>.chooser,.wrap>#chooserSec{grid-column:1;grid-row:4/-1;margin-top:0}
+.wrap>:has(~.chooser),.wrap>:has(~#chooserSec){grid-column:1/-1}
+.wrap:has(>#focusBar:not([hidden]))>#chooserSec{grid-row:5/-1}
+.wrap>.foot,.wrap>footer,.wrap>.dd-privacy{grid-column:1/-1}
+.wrap>main,.wrap>#play{margin-top:0}
+.chooser .cats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.chooser .cat{min-height:0;padding:10px 8px}
+.chooser .cat img{width:58px;height:58px}
+.chooser .cat b{font-size:1rem}
+.chooser .cat small{font-size:.8rem}
+.chooser .skill-card{padding:10px 12px}
+.chooser>div:has(>.skill-card){grid-template-columns:minmax(0,1fr)!important}
+.chooser .modes:not(.learn-modes){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.chooser .specials{grid-template-columns:minmax(0,1fr)!important}
+.chooser .labgrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.chooser #modes.mode-switch{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.chooser #modes.mode-switch>.g-l{grid-area:1/1!important}
+.chooser #modes.mode-switch>.g-p{grid-area:1/2!important}
+.chooser #modes.mode-switch>[data-mode="learn"]{grid-area:2/1!important}
+.chooser #modes.mode-switch>[data-mode="practice"]{grid-area:2/2!important}
+.chooser #modes.mode-switch>.g-t{grid-area:3/1/4/3!important}
+.chooser #modes.mode-switch>[data-mode="challenge"]{grid-area:4/1!important}
+.chooser #modes.mode-switch>[data-mode="daily"]{grid-area:4/2!important}
+.chooser #modes.mode-switch>[data-mode="challenge"]:last-child{grid-area:4/1/5/3!important}
+.chooser .mode-switch button{flex-direction:column;justify-content:center;text-align:center;gap:4px;padding:8px 4px;min-height:84px}
+.chooser .mode-switch small{display:none}
+.chooser .mode-switch b{font-size:1rem}
+}
+/* end desktop layout */
 </style>
 <script src="https://itsdrdan.github.io/games/track.js" defer></script>
 <link rel="stylesheet" href="https://itsdrdan.github.io/games/brand/itsdrdan.css">
@@ -835,7 +868,7 @@ function toggleCat(id) {
 function toggleTopic(t) { state.sel.has(t) ? state.sel.delete(t) : state.sel.add(t); afterSelect(); }
 function afterSelect() { state.quiz = null; save(); renderChooser(); if (state.sel.size) newQuestion(); else showEmpty(); }
 function showEmpty() { state.q = null; $('emptyBox').hidden = false; $('playArea').hidden = true; $('reportBox').hidden = true; $('playTitle').textContent = 'Practice'; $('skipBtn').hidden = true; }
-function scrollToPlay() { try { $('play').scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }); } catch (e) {} }
+function scrollToPlay() { /* shared helper first (embed.js): also moves the Canvas page; the line below is the fallback */ if (window.ddView) { ddView.toQuestion($('play')); return; } try { $('play').scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }); } catch (e) {} }
 
 /* ---------- questions ---------- */
 function weightedTopic(pool) { return pickW(pool, t => { const s = P.topic[t]; return 1 + (s && s.a ? 3 * (1 - s.c / s.a) : 1.5); }); }
