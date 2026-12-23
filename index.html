@@ -245,6 +245,13 @@ html{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 /* phone turned sideways (short screen): keep bars from eating the height */
 @media (orientation:landscape) and (max-height:500px){.topbar{position:static}}
 </style>
+<style id="dd-embed">/* ?embed=1: this game shown as a mode inside another one (games/brand/gameframe.v1.js) */
+html.dd-inside :is(.tb-brand,.intro,.dd-steps,.dd-help,.foot,#play>.note-small,.ddfb){display:none!important}
+html.dd-inside body{background:none}
+html.dd-inside .topbar{position:static;border:1px solid var(--line);border-radius:14px}
+html.dd-inside .wrap{padding:8px 0 0}
+</style>
+<script id="dd-embed-js">if(/[?&]embed=1(&|$)/.test(location.search))document.documentElement.classList.add('dd-inside');</script>
 </head>
 <body><canvas id="celebrationCanvas" aria-hidden="true" hidden></canvas><div class="toasts" id="toasts" aria-live="polite"></div>
 <header class="topbar"><div class="tb">
@@ -1137,7 +1144,7 @@ function init() {
     ['#play .actions', 'Type your answer and press <b>Check</b>. Stuck? <b>Hint</b> gives a clue. <b>Show answer</b> shows it, and under it <b>📋 How we solve it in class</b> lists the steps the way Dr. Dan does them in class. <b>Step by step</b> walks you through it. After you check, <b>Next question →</b> shows up right under the explanation.'],
     ['#skipBtn', 'Want a different question? Tap <b>Skip ↻</b>.'],
     ['section[aria-labelledby="progressTitle"]', 'Your XP, rank, and achievements, kept for each class. Saved on this device.']];
-  if (window.ddTour) ddTour.init({ id: 'metric', button: '#tourSlot', isNew: () => !['3A', '1A'].some(k => PALL[k] && (PALL[k].xp || PALL[k].tried)), steps: () => TOUR.filter(([q]) => { const e = document.querySelector(q); return e && e.getClientRects().length; }) });
+  if (window.ddTour && !document.documentElement.classList.contains('dd-inside')) ddTour.init({ id: 'metric', button: '#tourSlot', isNew: () => !['3A', '1A'].some(k => PALL[k] && (PALL[k].xp || PALL[k].tried)), steps: () => TOUR.filter(([q]) => { const e = document.querySelector(q); return e && e.getClientRects().length; }) });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 </script>
