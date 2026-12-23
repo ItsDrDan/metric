@@ -622,7 +622,7 @@ function convQ(s) {
     prompt: s.story ? s.ask : `Convert to <b>${s.toU}</b>.`,
     placeholder: 'Like 0.0045 or 4.5E-3',
     answer: answerHTML(s.coef, eA, ansUnit), answerPlain: answerText(s.coef, eA),
-    hint: s.hint || `Start with ${given}. Write a conversion factor with <b>${s.fromU}</b> on the bottom so it cancels.${s.factors.length > 1 ? ' Go through the base unit.' : ''}`,
+    hint: s.hint || `Start with ${given}. Write a conversion factor with <b>${s.fromU}</b> on the bottom so it cancels.${s.factors.length > 1 ? ' ' + (s.bridge || 'Go through the base unit.') : ''}`,
     solution: chain + (s.factors.some(altForm) ? `<p class="note-small" style="margin:6px 0 0">Same chain with each fact written the other way (both are right): ${given} × ${s.factors.map(f => altForm(f) ? fracHTML(altForm(f), true) : fracHTML(f)).join(' × ')}</p>` : '') + (s.extra || '') + `<div class="tip"><b>Professor Tip:</b> ${s.tipText || `Going to a ${toWord} unit gives a ${D < 0 ? 'smaller' : 'bigger'} number. If the units cancel, the setup is right.`}</div>`,
     steps, flags: { powered, health: !!s.health },
     check(raw) {
@@ -753,6 +753,7 @@ function genCm3(o = {}) {
   const steps = [{ ask: 'How are cm<sup>3</sup> and mL related?', choices: shuffle([{ html: '1 cm<sup>3</sup> = 1 mL exactly', ok: true }, { html: '1 cm<sup>3</sup> = 1 L', why: 'A 1 cm cube is tiny: it holds 1 mL. A liter is a 10 cm cube.' }, { html: '1 cm<sup>3</sup> = 10<sup>−2</sup> mL', why: 'cm<sup>3</sup> and mL are the same size. Nothing to convert.' }]), why: 'A cube 1 cm on each side holds exactly 1 mL.' }];
   const q = convQ({
     topic: 'cm3ml', tag: `${spec[0]} → ${spec[1]}`, coef, e0, fromU: spec[0], toU: spec[1], factors: spec[2], prefixes: ['milli', 'centi'], customSteps: true,
+    bridge: kind === 'm3ToL' ? 'Change m<sup>3</sup> to cm<sup>3</sup> first, then go through mL: 1 cm<sup>3</sup> = 1 mL.' : 'Go through mL: 1 cm<sup>3</sup> = 1 mL.',
     note1000: '1 cm<sup>3</sup> is 1 <b>mL</b>, not 1 L. Your answer is off by 1000.',
     tipText: kind === 'm3ToL' ? '1 m³ = (100 cm)³ = 10⁶ cm³ = 10⁶ mL = 1000 L.' : '1 cm³ = 1 mL exactly, and 1000 cm³ = 1000 mL = 1 L.'
   });
